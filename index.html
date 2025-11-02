@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Carbon Footprint Estimator</title>
+        <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        :root {
+            --bg: #f6f7fb;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --card: #ffffff;
+            --primary: #0d6efd;
+            --primary-hover: #0b5ed7;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --shadow: 0 10px 25px rgba(0,0,0,0.08);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0b1220;
+                --text: #e5e7eb;
+                --muted: #9ca3af;
+                --card: #0f172a;
+                --primary: #3b82f6;
+                --primary-hover: #2563eb;
+                --border: #1f2937;
+                --success: #34d399;
+                --danger: #f87171;
+                --shadow: 0 10px 25px rgba(0,0,0,0.35);
+            }
+        }
+        body.dark {
+            --bg: #0b1220;
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+            --card: #0f172a;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --border: #1f2937;
+            --success: #34d399;
+            --danger: #f87171;
+            --shadow: 0 10px 25px rgba(0,0,0,0.35);
+        }
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        header {
+            background: linear-gradient(135deg, var(--primary), #6c5ce7);
+            color: white;
+            text-align: center;
+            padding: 28px 20px;
+        }
+        .header-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .title-wrap h1 { font-size: 1.75rem; }
+        .title-wrap p { opacity: 0.9; font-size: 0.95rem; }
+        .mode-toggle {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.35);
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform .15s ease, background .2s ease;
+        }
+        .mode-toggle:hover { transform: translateY(-1px); }
+        main {
+            padding: 24px;
+            max-width: 960px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        @media (min-width: 900px) {
+            main { grid-template-columns: 1fr 1fr; }
+            #recommendations, #history { grid-column: 1 / -1; }
+        }
+        section { margin-bottom: 0; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 20px;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        .card:hover { transform: translateY(-1px); }
+        h2 { font-size: 1.25rem; margin-bottom: 12px; }
+        form { display: flex; flex-direction: column; }
+        label { margin-bottom: 8px; color: var(--muted); }
+        input, select {
+            padding: 12px;
+            margin-bottom: 14px;
+            font-size: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text);
+        }
+        .input-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
+        .error { color: var(--danger); font-size: 0.9rem; min-height: 1.25rem; }
+        button {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px 14px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background .2s ease, transform .15s ease;
+        }
+        button:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        .muted { color: var(--muted); }
+        .result {
+            margin-top: 8px;
+            padding: 12px;
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+        }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+        .table-scroll { overflow: auto; }
+        .history-actions { margin-top: 10px; display: flex; gap: 10px; }
+        footer {
+            background-color: #111827;
+            color: white;
+            text-align: center;
+            padding: 18px;
+            margin-top: 10px;
+        }
+        </style>
+    </head>
+    <body>
+    <header>
+        <div class="header-inner">
+            <div class="title-wrap">
+                <h1>Carbon Footprint Estimator</h1>
+                <p>Calculate your transport carbon emissions</p>
+            </div>
+            <button id="modeToggle" class="mode-toggle" type="button">Toggle Theme</button>
+        </div>
+    </header>
+    <main>
+        
+        <section id="transport" class="card">
+            <h2>Enter Transport Details</h2>
+            <form id="transportForm">
+                <label for="transportMode">Select Mode of Transport:</label>
+                <select id="transportMode" required>
+                    <option value="car">Car</option>
+                    <option value="bus">Bus</option>
+                    <option value="train">Train</option>
+                    <option value="walk">Walk</option>
+                </select>
+
+                <label for="distance">Enter Distance (in km):</label>
+                <div class="input-row">
+                    <input type="number" id="distance" required placeholder="Enter distance">
+                    <button type="button" onclick="calculateTransportEmissions()">Calculate</button>
+                </div>
+                <div id="distanceError" class="error"></div>
+            </form>
+            <div class="result" id="transportResult"></div>
+        </section>
+        <section id="recommendations" class="card">
+            <h2>Recommendations</h2>
+            <p id="recommendationText">Reduce your environmental impact by using eco-friendly transport modes.</p>
+        </section>
+        <section id="history" class="card">
+            <h2>History</h2>
+            <p class="muted">Your recent transport calculations are saved on this device.</p>
+            <div class="table-scroll">
+                <table id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Detail</th>
+                            <th>Emissions (kg CO2)</th>
+                            <th>When</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="history-actions">
+                <button type="button" onclick="clearHistory()">Clear History</button>
+            </div>
+        </section>
+    </main>
+    <footer>
+        <p>&copy; 2024 Carbon Footprint Estimator. All rights reserved.</p>
+    </footer>
+
+    <script>
+        const historyKey = "cfe_history_v1";
+        function formatDate(d){
+            const dt = new Date(d);
+            return dt.toLocaleString();
+        }
+        function readHistory(){
+            try { return JSON.parse(localStorage.getItem(historyKey) || "[]"); } catch { return []; }
+        }
+        function writeHistory(items){
+            localStorage.setItem(historyKey, JSON.stringify(items.slice(0,50)));
+        }
+        function pushHistory(item){
+            const list = readHistory();
+            list.unshift(Object.assign({ ts: Date.now() }, item));
+            writeHistory(list);
+            renderHistory();
+        }
+        function renderHistory(){
+            const tbody = document.querySelector('#historyTable tbody');
+            if(!tbody) return;
+            const list = readHistory().filter(x => x.type === 'Transport' || !x.type);
+            tbody.innerHTML = list.map(x => `
+                <tr>
+                    <td>${x.detail}</td>
+                    <td>${Number(x.emissions).toFixed(2)}</td>
+                    <td>${formatDate(x.ts)}</td>
+                </tr>
+            `).join("");
+        }
+        function clearHistory(){
+            localStorage.removeItem(historyKey);
+            renderHistory();
+        }
+        
+        function calculateTransportEmissions() {
+            const transportMode = document.getElementById("transportMode").value;
+            const distanceEl = document.getElementById("distance");
+            const distance = parseFloat(distanceEl.value);
+            const err = document.getElementById("distanceError");
+            err.textContent = "";
+            if (isNaN(distance) || distance <= 0) {
+                err.textContent = "Please enter a valid positive distance.";
+                distanceEl.focus();
+                return;
+            }
+            const factors = { car: 0.21, bus: 0.05, train: 0.02, walk: 0 };
+            const emissions = (factors[transportMode] || 0) * distance;
+            document.getElementById("transportResult").innerHTML =
+                `For your <strong>${transportMode}</strong>, the carbon emissions for <strong>${distance} km</strong> would be approximately <strong>${emissions.toFixed(2)} kg CO2</strong>.`;
+            let recommendationText = "Consider public transport, biking, or walking when possible.";
+            if (transportMode === "car") recommendationText = "You can reduce impact by carpooling, using bus/train, or switching to EV.";
+            if (transportMode === "walk") recommendationText = "Great choice! Walking has negligible emissions.";
+            document.getElementById("recommendationText").innerText = recommendationText;
+            pushHistory({ type: "Transport", detail: `${transportMode} • ${distance} km`, emissions });
+        }
+        function applyStoredTheme(){
+            const pref = localStorage.getItem('cfe_theme');
+            if(pref === 'dark') document.body.classList.add('dark');
+            if(pref === 'light') document.body.classList.remove('dark');
+        }
+        function toggleTheme(){
+            const dark = document.body.classList.toggle('dark');
+            localStorage.setItem('cfe_theme', dark ? 'dark' : 'light');
+        }
+        document.addEventListener('DOMContentLoaded', function(){
+            applyStoredTheme();
+            renderHistory();
+            const t = document.getElementById('modeToggle');
+            if(t) t.addEventListener('click', toggleTheme);
+        });
+    </script>
+    </body>
+    </html>
